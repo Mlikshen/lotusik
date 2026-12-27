@@ -6,55 +6,63 @@
 <title>Для тебя</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#09060f}
-canvas{width:100%;height:100%;display:block}
-p{position:fixed;bottom:10%;width:100%;text-align:center;color:#ffdce9;font:20px sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%}
+#glow{filter:blur(6px)}
 </style>
 </head>
 <body>
-<canvas></canvas>
-<p>Пусть этот лотос будет твоим 🪷</p>
+<canvas id="glow"></canvas>
+<canvas id="art"></canvas>
 <script>
 const tg=window.Telegram&&Telegram.WebApp;
 if(tg){tg.ready();tg.expand();if(tg.isVersionAtLeast('8.0'))tg.requestFullscreen();}
 
-const c=document.querySelector('canvas'),g=c.getContext('2d'),D=[];
-// угол, длина, ширина, цвет
-[[-80,.85,.17,'#b03cff'],[80,.85,.17,'#b03cff'],[-52,1,.2,'#e044d0'],[52,1,.2,'#e044d0'],
- [-26,1.12,.21,'#ff4fa3'],[26,1.12,.21,'#ff4fa3'],[0,1.22,.22,'#ff86bd']].forEach(([deg,len,w,col],n)=>{
- const a=deg*Math.PI/180;
- for(let i=0;i<150;i++){
-  const s=Math.random(),edge=i<100;
-  const side=edge?(i%2?1:-1):Math.random()*1.6-.8;
-  const x=side*w*Math.pow(Math.sin(Math.PI*s),.8),y=-len*s;
-  D.push({x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a),col,
-   d:n*.25+s,p:Math.random()*6.3,r:edge?1.8:1.1});
- }
-});
-// вода
-for(let k=1;k<4;k++)for(let i=0;i<90;i++){
- const a=i/90*6.283;
- D.push({x:Math.cos(a)*k*.38,y:.12+Math.sin(a)*k*.07,col:'#4fc3ff',d:2+k*.3,p:a*3,r:1});
+const c=document.getElementById('art'),g=c.getContext('2d');
+const c2=document.getElementById('glow'),g2=c2.getContext('2d');
+const WORD='для*тебя*';
+
+// слои: лепестков, радиус, высота, отгиб края
+const L=[[7,1.25,.25,.22],[7,1.05,.5,.18],[6,.82,.72,.12],[5,.58,.85,.06],[4,.36,.9,0],[3,.18,.92,0]];
+
+function petal(l,i,u,v){
+  const [n,R,H,curl]=L[l];
+  const width=Math.PI/n*1.3*Math.pow(Math.sin(Math.PI*(.1+.78*u)),.5);
+  const a=i/n*6.283+l*.9+v*width;
+  const r=R*Math.pow(Math.sin(u*1.57),.8)*(1-.14*v*v*v*v*u)+.04*v*u;
+  const y=H*u*u-curl*Math.pow(u,6)-.1*v*v*u+.035*Math.sin(v*7+i)*u*u;
+  return [r*Math.cos(a),y-.35,r*Math.sin(a)];
 }
 
-function size(){const q=devicePixelRatio||1;c.width=innerWidth*q;c.height=innerHeight*q;g.setTransform(q,0,0,q,0,0);}
+const P=[];
+L.forEach((s,l)=>{
+  for(let i=0;i<s[0];i++)
+    for(let a=0;a<=30;a++)
+      for(let b=0;b<=26;b++){
+        const u=a/30,v=b/13-1;
+        const p=petal(l,i,u,v),q=petal(l,i,u+.01,v),w=petal(l,i,u,v+.01);
+        const x=q.map((k,j)=>k-p[j]),y=w.map((k,j)=>k-p[j]);
+        const m=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+        const d=Math.hypot(...m)||1;
+        P.push({p,n:m.map(k=>k/d),u,edge:Math.abs(v)});
+      }
+});
+
+let W,H,cw,ch;
+function size(){
+  const q=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;
+  for(const e of [c,c2]){e.width=W*q;e.height=H*q;e.getContext('2d').setTransform(q,0,0,q,0,0);}
+  cw=Math.max(5,Math.min(W,H)/64);ch=cw*1.3;
+}
 addEventListener('resize',size);size();
 
-function draw(ms){
- const t=ms/1000,R=Math.min(innerWidth*.4,innerHeight*.3);
- g.clearRect(0,0,innerWidth,innerHeight);
- for(const q of D){
-  const show=Math.max(0,Math.min(1,t-q.d));
-  if(!show)continue;
-  g.globalAlpha=show*(.65+.35*Math.sin(t*2.5+q.p));
-  g.fillStyle=g.shadowColor=q.col;g.shadowBlur=10;
-  g.beginPath();
-  g.arc(innerWidth/2+q.x*R,innerHeight*.55+q.y*R+Math.sin(t+q.p),q.r,0,6.3);
-  g.fill();
- }
- requestAnimationFrame(draw);
+function turn([x,y,z],cy,sy){
+  const X=x*cy+z*sy,Z=z*cy-x*sy;
+  return [X,y*.54-Z*.84,y*.84+Z*.54];
 }
-requestAnimationFrame(draw);
-</script>
-</body>
-</html>
+
+let start,last=0;
+function draw(ms){
+  requestAnimationFrame(draw);
+  if(ms-last
