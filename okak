@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Для тебя</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#09060f}
+canvas{width:100%;height:100%;display:block}
+p{position:fixed;bottom:10%;width:100%;text-align:center;color:#ffdce9;font:20px sans-serif}
+</style>
+</head>
+<body>
+<canvas></canvas>
+<p>Пусть этот лотос будет твоим 🪷</p>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();if(tg.isVersionAtLeast('8.0'))tg.requestFullscreen();}
+
+const c=document.querySelector('canvas'),g=c.getContext('2d'),D=[];
+// угол, длина, ширина, цвет
+[[-80,.85,.17,'#b03cff'],[80,.85,.17,'#b03cff'],[-52,1,.2,'#e044d0'],[52,1,.2,'#e044d0'],
+ [-26,1.12,.21,'#ff4fa3'],[26,1.12,.21,'#ff4fa3'],[0,1.22,.22,'#ff86bd']].forEach(([deg,len,w,col],n)=>{
+ const a=deg*Math.PI/180;
+ for(let i=0;i<150;i++){
+  const s=Math.random(),edge=i<100;
+  const side=edge?(i%2?1:-1):Math.random()*1.6-.8;
+  const x=side*w*Math.pow(Math.sin(Math.PI*s),.8),y=-len*s;
+  D.push({x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a),col,
+   d:n*.25+s,p:Math.random()*6.3,r:edge?1.8:1.1});
+ }
+});
+// вода
+for(let k=1;k<4;k++)for(let i=0;i<90;i++){
+ const a=i/90*6.283;
+ D.push({x:Math.cos(a)*k*.38,y:.12+Math.sin(a)*k*.07,col:'#4fc3ff',d:2+k*.3,p:a*3,r:1});
+}
+
+function size(){const q=devicePixelRatio||1;c.width=innerWidth*q;c.height=innerHeight*q;g.setTransform(q,0,0,q,0,0);}
+addEventListener('resize',size);size();
+
+function draw(ms){
+ const t=ms/1000,R=Math.min(innerWidth*.4,innerHeight*.3);
+ g.clearRect(0,0,innerWidth,innerHeight);
+ for(const q of D){
+  const show=Math.max(0,Math.min(1,t-q.d));
+  if(!show)continue;
+  g.globalAlpha=show*(.65+.35*Math.sin(t*2.5+q.p));
+  g.fillStyle=g.shadowColor=q.col;g.shadowBlur=10;
+  g.beginPath();
+  g.arc(innerWidth/2+q.x*R,innerHeight*.55+q.y*R+Math.sin(t+q.p),q.r,0,6.3);
+  g.fill();
+ }
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
